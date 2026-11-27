@@ -227,15 +227,15 @@ class GoatViewProvider implements vscode.WebviewViewProvider {
 
     // Sprite sheet Scream: 8 frames, 4 columns x 2 rows.
     const screamFrames = [
-      { row: 0, col: 0, duration: 160 },
-      { row: 0, col: 1, duration: 160 },
-      { row: 0, col: 2, duration: 180 },
-      { row: 0, col: 3, duration: 180 },
+      { row: 0, col: 0, duration: 200 },
+      { row: 0, col: 1, duration: 200 },
+      { row: 0, col: 2, duration: 200 },
+      { row: 0, col: 3, duration: 200 },
 
-      { row: 1, col: 0, duration: 200 },
-      { row: 1, col: 1, duration: 180 },
-      { row: 1, col: 2, duration: 180 },
-      { row: 1, col: 3, duration: 350 }
+      { row: 1, col: 0, duration: 400 },
+      { row: 1, col: 1, duration: 200 },
+      { row: 1, col: 2, duration: 200 },
+      { row: 1, col: 3, duration: 200 }
     ];
 
     const sounds = ${JSON.stringify(soundUris)};
