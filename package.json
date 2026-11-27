@@ -6,7 +6,7 @@
   "publisher": "MichaelBatista",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Other"],
-  "activationEvents": ["onView:screamingGoat.goatView"],
+  "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
     "viewsContainers": {
