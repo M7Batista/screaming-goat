@@ -1,23 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        http-equiv="Content-Security-Policy"
-        content="
+    <meta http-equiv="Content-Security-Policy" content="
             default-src 'none';
             img-src {{CSP_SOURCE}} data:;
             media-src {{CSP_SOURCE}};
             style-src {{CSP_SOURCE}} 'unsafe-inline';
             script-src 'nonce-{{NONCE}}';
-        "
-    >
+        ">
 
     <title>Screaming Goat</title>
 
@@ -139,43 +134,59 @@
             opacity: .6;
             text-align: center;
         }
+
+        .settings-divider {
+            width: 100%;
+            height: 1px;
+            background: var(--vscode-widget-border);
+            margin: 4px 0;
+        }
+
+        .setting-option {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            gap: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .setting-option input[type="checkbox"] {
+            margin: 0;
+            cursor: pointer;
+        }
     </style>
 </head>
 
 <body>
     <div class="goat-container">
 
-        <button
-            class="goat-button"
-            id="goatButton"
-            title="Left-click to scream, right-click for settings"
-            aria-label="Make the goat scream"
-        >
-            <div
-                id="goat"
-                role="img"
-                aria-label="Pixel-art goat"
-            ></div>
+        <button class="goat-button" id="goatButton" title="Left-click to scream, right-click for settings"
+            aria-label="Make the goat scream">
+            <div id="goat" role="img" aria-label="Pixel-art goat"></div>
         </button>
 
         <div class="settings-panel" id="settingsPanel">
 
             <label for="volume">Volume</label>
 
-            <input
-                id="volume"
-                type="range"
-                min="0"
-                max="100"
-                value="70"
-            >
+            <input id="volume" type="range" min="0" max="100" value="70">
 
-            <button
-                class="small"
-                id="muteButton"
-            >
+            <button class="small" id="muteButton">
                 Mute
             </button>
+
+            <div class="settings-divider"></div>
+
+            <label class="setting-option">
+                <input type="checkbox" id="problemsToggle" checked>
+                <span>Alert when new errors appear</span>
+            </label>
+
+            <label class="setting-option">
+                <input type="checkbox" id="tasksToggle" checked>
+                <span>Alert when a task fails</span>
+            </label>
 
             <div id="status" aria-live="polite">
                 Ready to scream.
@@ -214,6 +225,8 @@
         const volumeSlider = document.getElementById('volume');
         const muteButton = document.getElementById('muteButton');
         const status = document.getElementById('status');
+        const problemsToggle = document.getElementById('problemsToggle');
+        const tasksToggle = document.getElementById('tasksToggle');
 
         // =====================================
         // STATE
@@ -232,29 +245,29 @@
         // IDLE ANIMATION
         // =====================================
 
-         const idleFrames = [
-        { row: 0, col: 0, duration: 250 },
-        { row: 0, col: 1, duration: 250 },
-        { row: 0, col: 2, duration: 250 },
-        { row: 0, col: 3, duration: 1500 },
+        const idleFrames = [
+            { row: 0, col: 0, duration: 250 },
+            { row: 0, col: 1, duration: 250 },
+            { row: 0, col: 2, duration: 250 },
+            { row: 0, col: 3, duration: 1500 },
 
-        { row: 1, col: 0, duration: 250 },
-        { row: 1, col: 1, duration: 250 },
-        { row: 1, col: 2, duration: 250 },
-        { row: 1, col: 3, duration: 1200 }
+            { row: 1, col: 0, duration: 250 },
+            { row: 1, col: 1, duration: 250 },
+            { row: 1, col: 2, duration: 250 },
+            { row: 1, col: 3, duration: 1200 }
         ];
 
         // Sprite sheet Scream: 8 frames, 4 columns x 2 rows.
         const screamFrames = [
-        { row: 0, col: 0, duration: 200 },
-        { row: 0, col: 1, duration: 200 },
-        { row: 0, col: 2, duration: 200 },
-        { row: 0, col: 3, duration: 200 },
+            { row: 0, col: 0, duration: 200 },
+            { row: 0, col: 1, duration: 200 },
+            { row: 0, col: 2, duration: 200 },
+            { row: 0, col: 3, duration: 200 },
 
-        { row: 1, col: 0, duration: 400 },
-        { row: 1, col: 1, duration: 200 },
-        { row: 1, col: 2, duration: 200 },
-        { row: 1, col: 3, duration: 200 }
+            { row: 1, col: 0, duration: 400 },
+            { row: 1, col: 1, duration: 200 },
+            { row: 1, col: 2, duration: 200 },
+            { row: 1, col: 3, duration: 200 }
         ];
 
 
@@ -470,7 +483,7 @@
         });
 
         // =====================================
-        // AUTOMATIC SCREAM EVENTS
+        // AUTOMATIC SCREAM EVENTS & SETTINGS
         // =====================================
 
         window.addEventListener('message', (event) => {
@@ -479,6 +492,28 @@
             if (message.command === 'autoScream') {
                 playGoatScream();
             }
+
+            if (message.command === 'updateSettings') {
+                problemsToggle.checked = message.autoScreamOnProblems;
+                tasksToggle.checked = message.autoScreamOnTaskErrors;
+            }
+        });
+
+        // Send setting changes to the extension.
+        problemsToggle.addEventListener('change', () => {
+            vscode.postMessage({
+                command: 'updateSetting',
+                setting: 'autoScreamOnProblems',
+                value: problemsToggle.checked
+            });
+        });
+
+        tasksToggle.addEventListener('change', () => {
+            vscode.postMessage({
+                command: 'updateSetting',
+                setting: 'autoScreamOnTaskErrors',
+                value: tasksToggle.checked
+            });
         });
 
         // =====================================
@@ -488,4 +523,5 @@
         playIdle();
     </script>
 </body>
+
 </html>

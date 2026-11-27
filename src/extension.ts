@@ -8,7 +8,7 @@ class GoatViewProvider implements vscode.WebviewViewProvider {
 
     private webviewView?: vscode.WebviewView;
 
-    constructor(private readonly extensionUri: vscode.Uri) {}
+    constructor(private readonly extensionUri: vscode.Uri) { }
 
     public resolveWebviewView(
         webviewView: vscode.WebviewView,
@@ -25,11 +25,47 @@ class GoatViewProvider implements vscode.WebviewViewProvider {
         };
 
         webviewView.webview.html = this.getHtml(webviewView.webview);
+        // Send current settings to the Webview.
+        this.updateSettings();
+
+        // Receive setting changes from the Webview.
+        webviewView.webview.onDidReceiveMessage(message => {
+            if (message.command !== 'updateSetting') {
+                return;
+            }
+
+            const config = vscode.workspace.getConfiguration('screamingGoat');
+
+            config.update(
+                message.setting,
+                message.value,
+                vscode.ConfigurationTarget.Global
+            );
+        });
     }
 
     public scream(): void {
         this.webviewView?.webview.postMessage({
             command: 'autoScream'
+        });
+    }
+    public updateSettings(): void {
+        if (!this.webviewView) {
+            return;
+        }
+
+        const config = vscode.workspace.getConfiguration('screamingGoat');
+
+        this.webviewView.webview.postMessage({
+            command: 'updateSettings',
+            autoScreamOnProblems: config.get<boolean>(
+                'autoScreamOnProblems',
+                true
+            ),
+            autoScreamOnTaskErrors: config.get<boolean>(
+                'autoScreamOnTaskErrors',
+                true
+            )
         });
     }
 
@@ -90,6 +126,14 @@ export function activate(context: vscode.ExtensionContext): void {
     );
 
     context.subscriptions.push(registration);
+    // Keep the Webview settings synchronized with VS Code settings.
+    const settingsListener = vscode.workspace.onDidChangeConfiguration(event => {
+        if (event.affectsConfiguration('screamingGoat')) {
+            provider.updateSettings();
+        }
+    });
+
+    context.subscriptions.push(settingsListener);
 
     // =====================================
     // PROBLEMS PANEL - NEW ERRORS
@@ -202,4 +246,4 @@ function getNonce(): string {
     return text;
 }
 
-export function deactivate(): void {}
+export function deactivate(): void { }

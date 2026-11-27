@@ -1,4 +1,5 @@
 {
+  "icon": "media/icon.png",
   "name": "screaming-goat",
   "displayName": "Screaming Goat",
   "description": "Click the goat when coding gets stressful. It screams back.",
