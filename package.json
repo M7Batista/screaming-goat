@@ -4,8 +4,12 @@
   "description": "Click the goat when coding gets stressful. It screams back.",
   "version": "0.0.1",
   "publisher": "MichaelBatista",
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
@@ -27,6 +31,21 @@
           "icon": "media/goat-icon.svg"
         }
       ]
+    },
+    "configuration": {
+      "title": "Screaming Goat",
+      "properties": {
+        "screamingGoat.autoScreamOnProblems": {
+          "type": "boolean",
+          "default": true,
+          "description": "Make the goat scream when new errors appear in the Problems panel."
+        },
+        "screamingGoat.autoScreamOnTaskErrors": {
+          "type": "boolean",
+          "default": true,
+          "description": "Make the goat scream when a task finishes with an error."
+        }
+      }
     }
   },
   "scripts": {
