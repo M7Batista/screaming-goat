@@ -5,6 +5,10 @@
   "description": "Click the goat when coding gets stressful. It screams back.",
   "version": "0.0.1",
   "publisher": "MichaelBatista",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/M7Batista/screaming-goat.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
