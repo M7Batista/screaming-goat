@@ -1,7 +1,7 @@
 .vscode/**
 .git/**
 .gitignore
-src/**
+src/extensions.ts
 tsconfig.json
 node_modules/**
 **/*.map

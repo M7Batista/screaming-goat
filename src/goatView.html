@@ -6,13 +6,16 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+
     <meta http-equiv="Content-Security-Policy" content="
-            default-src 'none';
-            img-src {{CSP_SOURCE}} data:;
-            media-src {{CSP_SOURCE}};
-            style-src {{CSP_SOURCE}} 'unsafe-inline';
-            script-src 'nonce-{{NONCE}}';
-        ">
+    default-src 'none';
+    img-src {{CSP_SOURCE}} data:;
+    media-src {{CSP_SOURCE}};
+    connect-src {{CSP_SOURCE}};
+    style-src {{CSP_SOURCE}} 'unsafe-inline';
+    script-src 'nonce-{{NONCE}}';
+    ">
+
 
     <title>Screaming Goat</title>
 
@@ -233,6 +236,7 @@
         // =====================================
 
         let currentAudio = null;
+        let audioUnlocked = false;
         let previousSoundIndex = -1;
 
         let animationTimer = null;
@@ -365,40 +369,81 @@
             return audioFiles[randomIndex];
         }
 
+
         // =====================================
         // AUDIO
         // =====================================
 
+        let audioContext = null;
+        let audioBuffer = null;
+        let currentAudioSource = null;
+
+        async function unlockAudio() {
+            try {
+                if (!audioContext) {
+                    audioContext = new AudioContext();
+                }
+
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+
+                if (!audioBuffer && audioFiles.length > 0) {
+                    const sound = chooseRandomSound();
+
+                    const response = await fetch(sound);
+                    const arrayBuffer = await response.arrayBuffer();
+
+                    audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                }
+
+                console.log('Audio system ready:', audioContext.state);
+
+            } catch (error) {
+                console.error('Audio initialization error:', error);
+                status.textContent = 'Could not initialize audio.';
+            }
+        }
+
         function stopCurrentAudio() {
-            if (currentAudio) {
-                currentAudio.pause();
-                currentAudio.currentTime = 0;
-                currentAudio = null;
+            if (currentAudioSource) {
+                try {
+                    currentAudioSource.stop();
+                } catch (error) {
+                    // Audio already stopped.
+                }
+
+                currentAudioSource = null;
             }
         }
 
         function playRandomSound() {
-            const sound = chooseRandomSound();
-
-            if (!sound) {
-                status.textContent = 'No audio files found.';
+            if (!audioContext || !audioBuffer) {
+                console.warn('Audio is not unlocked yet.');
                 return;
             }
 
             stopCurrentAudio();
 
-            currentAudio = new Audio(sound);
-            currentAudio.volume = isMuted ? 0 : volume;
+            const source = audioContext.createBufferSource();
+            const gain = audioContext.createGain();
 
-            currentAudio.play().catch(error => {
-                console.error('Audio playback error:', error);
-                status.textContent = 'Could not play audio.';
-            });
+            source.buffer = audioBuffer;
+            gain.gain.value = isMuted ? 0 : volume;
+
+            source.connect(gain);
+            gain.connect(audioContext.destination);
+
+            currentAudioSource = source;
+
+            source.onended = () => {
+                if (currentAudioSource === source) {
+                    currentAudioSource = null;
+                }
+            };
+
+            source.start(0);
         }
-
-        // =====================================
-        // SCREAM
-        // =====================================
 
         function playGoatScream() {
             if (audioFiles.length === 0) {
@@ -423,6 +468,7 @@
                 }
             );
         }
+
 
         // =====================================
         // VOLUME
@@ -454,10 +500,10 @@
         // GOAT INTERACTION
         // =====================================
 
-        clickButton.addEventListener(
-            'click',
-            playGoatScream
-        );
+        clickButton.addEventListener('click', async () => {
+            await unlockAudio();
+            playGoatScream();
+        });
 
         // Right-click opens/closes settings.
         clickButton.addEventListener('contextmenu', (event) => {
