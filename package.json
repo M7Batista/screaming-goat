@@ -3,17 +3,29 @@
   "name": "screaming-goat",
   "displayName": "Screaming Goat",
   "description": "Click the goat when coding gets stressful. It screams back.",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "publisher": "MichaelBatista",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/M7Batista/screaming-goat.git"
+  },
+  "homepage": "https://github.com/M7Batista/screaming-goat",
+  "bugs": {
+    "url": "https://github.com/M7Batista/screaming-goat/issues"
   },
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
     "Other"
+  ],
+  "keywords": [
+    "goat",
+    "screaming",
+    "fun",
+    "errors",
+    "productivity"
   ],
   "activationEvents": [],
   "main": "./out/extension.js",

@@ -177,6 +177,61 @@ export function activate(context: vscode.ExtensionContext): void {
         knownErrors.set(uri.toString(), errors);
     }
 
+    // New errors must remain for 3 seconds before triggering a scream.
+    const ERROR_DEBOUNCE_MS = 3000;
+
+    const pendingErrors = new Map<string, Set<string>>();
+
+    let errorDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function clearPendingErrors(): void {
+        pendingErrors.clear();
+
+        if (errorDebounceTimer) {
+            clearTimeout(errorDebounceTimer);
+            errorDebounceTimer = undefined;
+        }
+    }
+
+    function scheduleErrorScream(): void {
+        if (errorDebounceTimer) {
+            clearTimeout(errorDebounceTimer);
+        }
+
+        errorDebounceTimer = setTimeout(() => {
+            let hasPersistentNewError = false;
+
+            for (const [uriKey, candidateErrors] of pendingErrors) {
+                const uri = vscode.Uri.parse(uriKey);
+                const currentErrors = getErrorKeys(uri);
+
+                for (const error of candidateErrors) {
+                    if (currentErrors.has(error)) {
+                        hasPersistentNewError = true;
+                        break;
+                    }
+                }
+
+                if (hasPersistentNewError) {
+                    break;
+                }
+            }
+
+            clearPendingErrors();
+
+            if (!hasPersistentNewError) {
+                return;
+            }
+
+            const config =
+                vscode.workspace.getConfiguration('screamingGoat');
+
+            if (config.get<boolean>('autoScreamOnProblems', true)) {
+                provider.scream();
+            }
+        }, ERROR_DEBOUNCE_MS);
+    }
+
     const diagnosticsListener =
         vscode.languages.onDidChangeDiagnostics(event => {
             let hasNewError = false;
@@ -187,30 +242,59 @@ export function activate(context: vscode.ExtensionContext): void {
                 const previousErrors =
                     knownErrors.get(uriKey) ?? new Set<string>();
 
+                const newErrors = new Set<string>();
+
                 for (const error of currentErrors) {
                     if (!previousErrors.has(error)) {
                         hasNewError = true;
-                        break;
+                        newErrors.add(error);
                     }
                 }
 
+                // Track new errors as candidates for a delayed scream.
+                if (newErrors.size > 0) {
+                    const existingCandidates =
+                        pendingErrors.get(uriKey) ?? new Set<string>();
+
+                    for (const error of newErrors) {
+                        existingCandidates.add(error);
+                    }
+
+                    pendingErrors.set(uriKey, existingCandidates);
+                }
+
+                // Remove candidates that have already disappeared.
+                const candidates = pendingErrors.get(uriKey);
+
+                if (candidates) {
+                    for (const error of candidates) {
+                        if (!currentErrors.has(error)) {
+                            candidates.delete(error);
+                        }
+                    }
+
+                    if (candidates.size === 0) {
+                        pendingErrors.delete(uriKey);
+                    }
+                }
+
+                // Always update the known errors immediately.
                 knownErrors.set(uriKey, currentErrors);
             }
 
-            if (!hasNewError) {
+            // No pending errors means there is nothing to wait for.
+            if (pendingErrors.size === 0) {
+                clearPendingErrors();
                 return;
             }
 
-            const config =
-                vscode.workspace.getConfiguration('screamingGoat');
-
-            if (config.get<boolean>('autoScreamOnProblems', true)) {
-                provider.scream();
+            // Wait until diagnostics stop changing.
+            if (hasNewError || pendingErrors.size > 0) {
+                scheduleErrorScream();
             }
         });
 
     context.subscriptions.push(diagnosticsListener);
-
     // =====================================
     // TASKS - FAILED TASK
     // =====================================
